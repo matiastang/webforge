@@ -26,6 +26,7 @@ from pydantic import BaseModel, Field
 from app.config import appSettings
 from app.types.response.http_response import HttpResponse, ResponseFail, ResponseSuccess
 from app.utils.file_util import random_file_name, save_local_file
+from app.utils.minio_util import check_minio_connection, save_minio_file
 
 SAVE_FILE_DIR = appSettings.save_file_dir
 
@@ -80,6 +81,14 @@ class FileType(str, Enum):
     DOCX = "docx"
 
 
+class StorageType(str, Enum):
+    """
+    存储类型枚举类，用于定义支持的存储类型
+    """
+    LOCAL = "local"
+    MINIO = "minio"
+
+
 class ConvertBody(BaseModel):
     """
     转换请求体模型类，用于定义转换请求的数据结构
@@ -89,6 +98,7 @@ class ConvertBody(BaseModel):
     fileType: FileType = FileType.PDF  # 目标文件类型，默认为PDF
     viewport: str = "landscape"
     name: str | None = None  # 文件名，默认为None
+    storageType: StorageType = StorageType.LOCAL  # 存储类型，默认为本地存储
 
 
 @router.post("/url")
@@ -106,35 +116,67 @@ async def convert_file(body: ConvertBody) -> HttpResponse:
     file_type = body.fileType
     viewport = body.viewport
     name = body.name
-    logger.info(f"url_convert: {url}, {format}, {viewport}, {name}")
+    storage_type = body.storageType
+    logger.info(f"url_convert: {url}, {file_type}, {viewport}, {name}, {storage_type}")
 
     if file_type == FileType.PDF:
-
         file_bytes = await convert_html_to_pdf(url, viewport=viewport)
         ext = "pdf"
         file_name = random_file_name(ext, name)
-        status = await save_local_file(file_bytes, file_name, ext)
-        return ResponseSuccess(status)
+
+        # 根据存储类型选择保存方式
+        if storage_type == StorageType.MINIO:
+            result = await save_minio_file(file_bytes, f"pdf/{file_name}", content_type="application/pdf")
+            return ResponseSuccess(result)
+        else:
+            status = await save_local_file(file_bytes, file_name, ext)
+            return ResponseSuccess({"success": status, "file_name": file_name, "storage_type": "local"})
 
     elif file_type == FileType.DOCX:
-
         media_dir = tempfile.mkdtemp(prefix='media_')
         raw_html, _ = await render_url_page(url)
         full_html = generate_images_flexible(raw_html, media_dir, url)
         file_bytes = convert_html_to_docx(full_html, viewport)
         ext = "docx"
         file_name = random_file_name(ext, name)
-        status = await save_local_file(file_bytes, file_name, ext)
-        shutil.rmtree(media_dir)
-        return ResponseSuccess(status)
+
+        # 根据存储类型选择保存方式
+        if storage_type == StorageType.MINIO:
+            content_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+            result = await save_minio_file(file_bytes, f"docx/{file_name}", content_type=content_type)
+            shutil.rmtree(media_dir)
+            return ResponseSuccess(result)
+        else:
+            status = await save_local_file(file_bytes, file_name, ext)
+            shutil.rmtree(media_dir)
+            return ResponseSuccess({"success": status, "file_name": file_name, "storage_type": "local"})
 
     else:
         return ResponseFail("Unsupported fileType", code=400)
 
 
+@router.get("/health/minio")
+async def check_minio_health() -> HttpResponse:
+    """
+    检查MinIO连接状态
+
+    Returns:
+        HttpResponse: MinIO连接状态
+    """
+    is_connected = check_minio_connection()
+    if is_connected:
+        return ResponseSuccess({
+            "status": "healthy",
+            "message": "MinIO连接正常",
+            "timestamp": datetime.datetime.now().isoformat()
+        })
+    else:
+        return ResponseFail("MinIO连接失败", code=503)
+
+
 def convert_html_to_docx(html: str, viewport: str = "landscape") -> bytes:
     viewport_px = devices.get(viewport)['width']
-    max_width = Inches(viewport_px / 96)
+    # max_width = Inches(viewport_px / 96)  # 暂时注释，后续可用于图片宽度控制
     soup = BeautifulSoup(html, 'html.parser')
 
     # 删除常见的非正文区域

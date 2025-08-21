@@ -3,6 +3,8 @@ aliyun-python-sdk-core==2.16.0
 aliyun-python-sdk-kms==2.16.5
 annotated-types==0.7.0
 anyio==4.10.0
+argon2-cffi==25.1.0
+argon2-cffi-bindings==25.1.0
 autopep8==2.3.2
 beautifulsoup4==4.13.4
 certifi==2025.8.3
@@ -29,6 +31,7 @@ jmespath==0.10.0
 loguru==0.7.3
 lxml==6.0.0
 mccabe==0.7.0
+minio==7.2.9
 nodeenv==1.9.1
 oss2==2.19.1
 packaging==25.0

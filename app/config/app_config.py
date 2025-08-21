@@ -32,3 +32,10 @@ class AppConfigSettings(BaseSettings):
     oss_endpoint: str = ""
     oss_bucket_name: str = ""
     oss_region: str = ""
+
+    # -------- MinIO配置 --------
+    minio_endpoint: str = "127.0.0.1:9000"
+    minio_access_key: str = "root"
+    minio_secret_key: str = "18380449615"
+    minio_bucket_name: str = "matiaspress"
+    minio_secure: bool = False
