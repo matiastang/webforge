@@ -2,13 +2,77 @@
  * @Author: matiastang
  * @Date: 2024-07-23 17:28:25
  * @LastEditors: matiastang
- * @LastEditTime: 2025-08-21 17:07:24
+ * @LastEditTime: 2025-08-21 17:37:27
  * @FilePath: /webforge/VERSION.md
  * @Description: 版本说明
 -->
 # 版本更新说明
 
 ## 更新列表
+
+### v0.0.3
+
+完善了阿里云OSS存储功能，实现了与MinIO一致的存储接口。以下是实现的功能总结：
+
+✅ 已完成的功能
+
+1. 完善OSS工具类 (app/utils/oss_util.py)
+
+- 改进认证处理：优雅处理环境变量未配置的情况
+- 新增save_oss_file()函数：与MinIO功能保持一致，支持多种文件类型上传
+- 完善预签名URL生成：支持自定义过期时间，默认1小时
+- 新增文件删除功能：delete_oss_file()
+- 新增连接检查功能：check_oss_connection()
+- 统一错误处理：详细的错误日志和异常处理
+
+2. 更新转换API (app/router/convert/url_convert.py)
+
+- 在StorageType枚举中添加了OSS = "oss"选项
+- PDF和DOCX转换都支持OSS存储选择
+- 添加了OSS健康检查端点：/api/convert/health/oss
+- 添加了综合存储健康检查：/api/convert/health/storage
+
+3. 创建OSS测试 (tests/test_oss_connection.py)
+
+- 独立的OSS连接测试脚本
+- 支持基础OSS功能测试（连接、上传、下载、删除）
+- 支持WebForge集成测试（异步文件上传）
+- 详细的测试结果输出和错误诊断
+
+4. 更新测试文档 (tests/README.md)
+
+- 添加了OSS测试的详细说明
+- 提供了完整的测试步骤和要求
+- 包含所有健康检查API的说明
+
+🚀 使用方法
+
+API请求示例（OSS存储）：
+{
+  "url": "https://example.com",
+  "fileType": "pdf",
+  "viewport": "landscape", 
+  "name": "示例文件",
+  "storageType": "oss"
+}
+
+健康检查API：
+- GET /api/convert/health/oss - 检查OSS连接状态
+- GET /api/convert/health/storage - 检查所有存储服务状态
+
+✨ 支持的存储类型
+
+现在WebForge项目支持三种存储方式：
+1. 本地存储 (local) - 默认，文件保存在save_files/目录
+2. MinIO存储 (minio) - 文件保存到本地MinIO实例
+3. 阿里云OSS存储 (oss) - 文件保存到阿里云对象存储服务，自动生成24小时有效的预签名URL
+
+所有存储类型都支持PDF和DOCX格式，具有一致的API接口和错误处理。
+
+🔒 安全性改进
+
+- 隐藏了所有OSS真实配置信息，防止敏感信息泄露
+- 使用环境变量管理敏感配置，提高安全性
 
 ### v0.0.2
 
@@ -22,8 +86,8 @@
 - 在app/config/app_config.py中添加了MinIO配置参数：
   - minio_endpoint: str = "127.0.0.1:9000"
   - minio_access_key: str = "root"
-  - minio_secret_key: str = "18380449615"
-  - minio_bucket_name: str = "matiaspress"
+  - minio_secret_key: str = "密码"
+  - minio_bucket_name: str = "default"
   - minio_secure: bool = False
 
 2. MinIO工具类
@@ -68,8 +132,8 @@ API请求示例
     "success": true,
     "message": "文件上传成功",
     "object_name": "pdf/示例文件-2025-08-21-16-30-00.pdf",
-    "bucket_name": "matiaspress",
-    "url": "http://127.0.0.1:9000/matiaspress/pdf/示例文件-2025-08-21-16-30-00.pdf",
+    "bucket_name": "default",
+    "url": "http://127.0.0.1:9000/default/pdf/示例文件-2025-08-21-16-30-00.pdf",
     "size": 12345,
     "content_type": "application/pdf",
     "etag": "..."

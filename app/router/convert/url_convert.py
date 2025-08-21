@@ -27,6 +27,7 @@ from app.config import appSettings
 from app.types.response.http_response import HttpResponse, ResponseFail, ResponseSuccess
 from app.utils.file_util import random_file_name, save_local_file
 from app.utils.minio_util import check_minio_connection, save_minio_file
+from app.utils.oss_util import check_oss_connection, save_oss_file
 
 SAVE_FILE_DIR = appSettings.save_file_dir
 
@@ -87,6 +88,7 @@ class StorageType(str, Enum):
     """
     LOCAL = "local"
     MINIO = "minio"
+    OSS = "oss"
 
 
 class ConvertBody(BaseModel):
@@ -128,6 +130,9 @@ async def convert_file(body: ConvertBody) -> HttpResponse:
         if storage_type == StorageType.MINIO:
             result = await save_minio_file(file_bytes, f"pdf/{file_name}", content_type="application/pdf")
             return ResponseSuccess(result)
+        elif storage_type == StorageType.OSS:
+            result = await save_oss_file(file_bytes, f"pdf/{file_name}", content_type="application/pdf")
+            return ResponseSuccess(result)
         else:
             status = await save_local_file(file_bytes, file_name, ext)
             return ResponseSuccess({"success": status, "file_name": file_name, "storage_type": "local"})
@@ -144,6 +149,11 @@ async def convert_file(body: ConvertBody) -> HttpResponse:
         if storage_type == StorageType.MINIO:
             content_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
             result = await save_minio_file(file_bytes, f"docx/{file_name}", content_type=content_type)
+            shutil.rmtree(media_dir)
+            return ResponseSuccess(result)
+        elif storage_type == StorageType.OSS:
+            content_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+            result = await save_oss_file(file_bytes, f"docx/{file_name}", content_type=content_type)
             shutil.rmtree(media_dir)
             return ResponseSuccess(result)
         else:
@@ -172,6 +182,66 @@ async def check_minio_health() -> HttpResponse:
         })
     else:
         return ResponseFail("MinIO连接失败", code=503)
+
+
+@router.get("/health/oss")
+async def check_oss_health() -> HttpResponse:
+    """
+    检查OSS连接状态
+
+    Returns:
+        HttpResponse: OSS连接状态
+    """
+    is_connected = check_oss_connection()
+    if is_connected:
+        return ResponseSuccess({
+            "status": "healthy",
+            "message": "OSS连接正常",
+            "timestamp": datetime.datetime.now().isoformat()
+        })
+    else:
+        return ResponseFail("OSS连接失败", code=503)
+
+
+@router.get("/health/storage")
+async def check_all_storage_health() -> HttpResponse:
+    """
+    检查所有存储服务的连接状态
+
+    Returns:
+        HttpResponse: 所有存储服务状态
+    """
+    storage_status = {
+        "local": {"status": "healthy", "message": "本地存储正常"},
+        "minio": {"status": "unknown", "message": "未检查"},
+        "oss": {"status": "unknown", "message": "未检查"}
+    }
+
+    # 检查MinIO
+    if check_minio_connection():
+        storage_status["minio"] = {"status": "healthy", "message": "MinIO连接正常"}
+    else:
+        storage_status["minio"] = {"status": "unhealthy", "message": "MinIO连接失败"}
+
+    # 检查OSS
+    if check_oss_connection():
+        storage_status["oss"] = {"status": "healthy", "message": "OSS连接正常"}
+    else:
+        storage_status["oss"] = {"status": "unhealthy", "message": "OSS连接失败"}
+
+    # 计算整体健康状态
+    all_healthy = all(
+        status["status"] == "healthy"
+        for status in storage_status.values()
+    )
+
+    result = {
+        "overall_status": "healthy" if all_healthy else "partial",
+        "storage_services": storage_status,
+        "timestamp": datetime.datetime.now().isoformat()
+    }
+
+    return ResponseSuccess(result)
 
 
 def convert_html_to_docx(html: str, viewport: str = "landscape") -> bytes:

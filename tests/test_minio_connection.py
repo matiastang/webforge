@@ -7,9 +7,9 @@ from minio.error import S3Error
 
 # MinIO配置
 MINIO_ENDPOINT = "127.0.0.1:9000"
-MINIO_ACCESS_KEY = "root"
-MINIO_SECRET_KEY = "18380449615"
-MINIO_BUCKET_NAME = "matiaspress"
+MINIO_ACCESS_KEY = "minioadmin"
+MINIO_SECRET_KEY = "minioadmin"
+MINIO_BUCKET_NAME = "default"
 MINIO_SECURE = False
 
 

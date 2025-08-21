@@ -35,7 +35,7 @@ class AppConfigSettings(BaseSettings):
 
     # -------- MinIO配置 --------
     minio_endpoint: str = "127.0.0.1:9000"
-    minio_access_key: str = "root"
-    minio_secret_key: str = "18380449615"
-    minio_bucket_name: str = "matiaspress"
+    minio_access_key: str = "minioadmin"
+    minio_secret_key: str = "minioadmin"
+    minio_bucket_name: str = "default"
     minio_secure: bool = False
