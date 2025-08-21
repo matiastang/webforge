@@ -2,7 +2,7 @@
  * @Author: matiastang
  * @Date: 2024-07-23 17:28:25
  * @LastEditors: matiastang
- * @LastEditTime: 2025-08-20 17:03:56
+ * @LastEditTime: 2025-08-21 16:13:32
  * @FilePath: /webforge/VERSION.md
  * @Description: 版本说明
 -->
@@ -12,5 +12,5 @@
 
 ### v0.0.1
 
-* 添加脚本文件
+* 添加通过url生成网页的PDF和Word功能
 * 项目搭建

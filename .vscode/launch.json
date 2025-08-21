@@ -11,7 +11,7 @@
             "module": "uvicorn",
             "args": [
                 "main:server",
-                "--port=9026",
+                "--port=9080",
                 "--reload"
             ],
             "jinja": true

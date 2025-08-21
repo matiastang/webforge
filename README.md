@@ -2,7 +2,7 @@
  * @Author: matiastang
  * @Date: 2024-09-27 14:53:02
  * @LastEditors: matiastang
- * @LastEditTime: 2025-08-20 17:34:45
+ * @LastEditTime: 2025-08-20 19:44:17
  * @FilePath: /webforge/README.md
  * @Description: WebForge README
 -->
@@ -119,6 +119,11 @@ $ gunicorn -c gunicorn_config.py main:server
 * `autopep8`引入`autopep8`自动修复
 * `pre-commit`引入`pre-commit`实现`git hooks`的提交审核
 * `python-dotenv`引入`python-dotenv`保存密钥（可选）
+* `python-docx`：生成`Word`文件
+* `aiofiles`：异步读取文件
+* `oss2`：阿里云`OSS`文件上传
+* `beautifulsoup4`：BeautifulSoup 是 Python 中最流行的 HTML/XML 解析库。注意还需要安装浏览器内核`playwright install chromium`。
+* `playwright`：playwright是一个用于自动化浏览器操作的库，可以用于网页截图、网页转PDF等操作
 
 ```sh
 pip3 install fastapi uvicorn pydantic pydantic-settings loguru isort flake8 hacking flake8-chart autopep8 pre-commit gunicorn
