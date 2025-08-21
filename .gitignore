@@ -3,6 +3,16 @@
 # local save file
 save_files/
 
+# Claude Code files (may contain sensitive information)
+.claude/
+.claude-*
+claude_*
+
+# Environment files (contain sensitive configuration)
+.env.local
+*.env.local
+.env.*.local
+
 # MacOS
 .DS_Store
 
