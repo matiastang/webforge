@@ -10,6 +10,108 @@
 
 ## 更新列表
 
+### v0.0.5 - 2025-09-04
+
+#### API接口优化
+- 🔧 **优化接口返回信息**
+  - 简化返回数据结构，只返回必要的字段信息
+  - 本地存储只返回 `url` 字段
+  - OSS/MinIO存储返回 `url`、`size`、`expires_at` 三个字段
+  - 使用Unix时间戳表示过期时间，便于客户端判断
+
+#### 错误处理增强
+- ⚠️ **完善错误处理机制**
+  - 文件保存失败时返回HTTP 500错误和具体失败原因
+  - 预签名URL生成失败时返回明确错误提示
+  - 统一错误响应格式，提供详细的错误信息
+
+#### 技术改进
+- 🛡️ **代码质量提升**
+  - 修复代码中未使用变量的警告
+  - 优化代码结构和错误处理逻辑
+  - 修复本地文件流接口的路径配置问题
+
+#### API 返回格式示例
+
+**本地存储成功响应:**
+```json
+{
+  "code": 200,
+  "message": "success",
+  "data": {
+    "url": "/api/file/stream/filename.pdf"
+  }
+}
+```
+
+**OSS/MinIO存储成功响应:**
+```json
+{
+  "code": 200,
+  "message": "success",
+  "data": {
+    "url": "https://presigned-url-with-12h-expiry...",
+    "size": 12345,
+    "expires_at": 1757017928
+  }
+}
+```
+
+**错误响应:**
+```json
+{
+  "code": 500,
+  "message": "具体错误信息",
+  "data": null
+}
+```
+
+---
+
+### v0.0.4 - 2025-09-04
+
+#### 新增功能
+- 🗂️ **自定义存储路径支持**
+  - 新增 `storagePath` 可选参数，允许用户指定文件存储路径
+  - 支持多层目录结构，如 `documents/reports/2024/q3`
+  - 未指定路径时默认存储在 bucket 根目录，保持向下兼容
+  - 同时支持 OSS 和 MinIO 的自定义路径存储
+
+#### 开发体验优化
+- 🔧 **更新 VS Code 调试配置**
+  - 调试时自动使用 `.env.local` 环境配置文件
+  - 简化本地开发环境配置流程
+
+#### 技术改进
+- 🛡️ **增强路径处理逻辑**
+  - 自动处理路径中的斜杠，确保路径格式正确
+  - 统一 PDF 和 DOCX 文件的存储路径处理
+
+#### API 使用示例
+
+**自定义路径存储:**
+```json
+{
+  "url": "https://example.com",
+  "fileType": "pdf",
+  "viewport": "landscape",
+  "name": "quarterly_report",
+  "storageType": "oss",
+  "storagePath": "reports/2024/q3"
+}
+```
+
+**根目录存储（兼容旧版本）:**
+```json
+{
+  "url": "https://example.com",
+  "fileType": "docx",
+  "storageType": "minio"
+}
+```
+
+---
+
 ### v0.0.3
 
 完善了阿里云OSS存储功能，实现了与MinIO一致的存储接口。以下是实现的功能总结：

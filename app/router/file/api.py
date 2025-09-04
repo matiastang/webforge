@@ -23,7 +23,7 @@ from app.utils.uuid_util import get_uuid
 APP_ENV = appSettings.app_env
 
 
-UPLOAD_FILE_DIR = appSettings.upload_file_dir
+UPLOAD_FILE_DIR = appSettings.save_file_dir
 
 OSS_ENDPOINT = appSettings.oss_endpoint
 OSS_REGION = appSettings.oss_region

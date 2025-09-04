@@ -5,6 +5,7 @@ import os
 import re
 import shutil
 import tempfile
+from datetime import timedelta
 from enum import Enum
 from pathlib import Path
 from urllib.parse import urljoin
@@ -26,8 +27,8 @@ from pydantic import BaseModel, Field
 from app.config import appSettings
 from app.types.response.http_response import HttpResponse, ResponseFail, ResponseSuccess
 from app.utils.file_util import random_file_name, save_local_file
-from app.utils.minio_util import check_minio_connection, save_minio_file
-from app.utils.oss_util import check_oss_connection, save_oss_file
+from app.utils.minio_util import check_minio_connection, get_presigned_url, save_minio_file
+from app.utils.oss_util import check_oss_connection, get_object_url, save_oss_file
 
 SAVE_FILE_DIR = appSettings.save_file_dir
 
@@ -133,15 +134,52 @@ async def convert_file(body: ConvertBody) -> HttpResponse:
             # 构建存储路径：自定义路径或默认路径
             object_name = f"{storage_path.rstrip('/')}/{file_name}" if storage_path else file_name
             result = await save_minio_file(file_bytes, object_name, content_type="application/pdf")
-            return ResponseSuccess(result)
+            if not result.get("success"):
+                return ResponseFail(f"MinIO保存文件失败: {result.get('message', '未知错误')}", code=500)
+
+            # 生成12小时有效期的预签名URL
+            presigned_url = get_presigned_url(object_name, expires=timedelta(hours=12))
+            if not presigned_url:
+                return ResponseFail("生成临时访问链接失败", code=500)
+
+            # 计算过期时间戳（当前时间 + 12小时）
+            expires_timestamp = int(datetime.datetime.now().timestamp()) + 43200
+
+            return ResponseSuccess({
+                "url": presigned_url,
+                "size": result.get("size"),
+                "expires_at": expires_timestamp
+            })
         elif storage_type == StorageType.OSS:
             # 构建存储路径：自定义路径或默认路径
             object_name = f"{storage_path.rstrip('/')}/{file_name}" if storage_path else file_name
             result = await save_oss_file(file_bytes, object_name, content_type="application/pdf")
-            return ResponseSuccess(result)
+            if not result.get("success"):
+                return ResponseFail(f"OSS保存文件失败: {result.get('message', '未知错误')}", code=500)
+
+            # 生成12小时有效期的预签名URL (43200秒 = 12小时)
+            presigned_url = get_object_url(object_name, expires=43200)
+            if not presigned_url:
+                return ResponseFail("生成临时访问链接失败", code=500)
+
+            # 计算过期时间戳（当前时间 + 12小时）
+            expires_timestamp = int(datetime.datetime.now().timestamp()) + 43200
+
+            return ResponseSuccess({
+                "url": presigned_url,
+                "size": result.get("size"),
+                "expires_at": expires_timestamp
+            })
         else:
             status = await save_local_file(file_bytes, file_name, ext)
-            return ResponseSuccess({"success": status, "file_name": file_name, "storage_type": "local"})
+            if not status:
+                return ResponseFail("本地保存文件失败", code=500)
+
+            # 返回本地文件的API访问地址
+            file_stream_url = f"/api/file/stream/{file_name}"
+            return ResponseSuccess({
+                "url": file_stream_url
+            })
 
     elif file_type == FileType.DOCX:
         media_dir = tempfile.mkdtemp(prefix='media_')
@@ -158,18 +196,58 @@ async def convert_file(body: ConvertBody) -> HttpResponse:
             object_name = f"{storage_path.rstrip('/')}/{file_name}" if storage_path else file_name
             result = await save_minio_file(file_bytes, object_name, content_type=content_type)
             shutil.rmtree(media_dir)
-            return ResponseSuccess(result)
+
+            if not result.get("success"):
+                return ResponseFail(f"MinIO保存文件失败: {result.get('message', '未知错误')}", code=500)
+
+            # 生成12小时有效期的预签名URL
+            presigned_url = get_presigned_url(object_name, expires=timedelta(hours=12))
+            if not presigned_url:
+                return ResponseFail("生成临时访问链接失败", code=500)
+
+            # 计算过期时间戳（当前时间 + 12小时）
+            expires_timestamp = int(datetime.datetime.now().timestamp()) + 43200
+
+            return ResponseSuccess({
+                "url": presigned_url,
+                "size": result.get("size"),
+                "expires_at": expires_timestamp
+            })
         elif storage_type == StorageType.OSS:
             content_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
             # 构建存储路径：自定义路径或默认路径
             object_name = f"{storage_path.rstrip('/')}/{file_name}" if storage_path else file_name
             result = await save_oss_file(file_bytes, object_name, content_type=content_type)
             shutil.rmtree(media_dir)
-            return ResponseSuccess(result)
+
+            if not result.get("success"):
+                return ResponseFail(f"OSS保存文件失败: {result.get('message', '未知错误')}", code=500)
+
+            # 生成12小时有效期的预签名URL (43200秒 = 12小时)
+            presigned_url = get_object_url(object_name, expires=43200)
+            if not presigned_url:
+                return ResponseFail("生成临时访问链接失败", code=500)
+
+            # 计算过期时间戳（当前时间 + 12小时）
+            expires_timestamp = int(datetime.datetime.now().timestamp()) + 43200
+
+            return ResponseSuccess({
+                "url": presigned_url,
+                "size": result.get("size"),
+                "expires_at": expires_timestamp
+            })
         else:
             status = await save_local_file(file_bytes, file_name, ext)
             shutil.rmtree(media_dir)
-            return ResponseSuccess({"success": status, "file_name": file_name, "storage_type": "local"})
+
+            if not status:
+                return ResponseFail("本地保存文件失败", code=500)
+
+            # 返回本地文件的API访问地址
+            file_stream_url = f"/api/file/stream/{file_name}"
+            return ResponseSuccess({
+                "url": file_stream_url
+            })
 
     else:
         return ResponseFail("Unsupported fileType", code=400)
@@ -255,7 +333,7 @@ async def check_all_storage_health() -> HttpResponse:
 
 
 def convert_html_to_docx(html: str, viewport: str = "landscape") -> bytes:
-    viewport_px = devices.get(viewport)['width']
+    # viewport_px = devices.get(viewport)['width']
     # max_width = Inches(viewport_px / 96)  # 暂时注释，后续可用于图片宽度控制
     soup = BeautifulSoup(html, 'html.parser')
 
