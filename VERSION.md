@@ -10,6 +10,88 @@
 
 ## 更新列表
 
+### v0.0.7 - 2025-09-04
+
+#### 文件上传功能重构
+- 🚀 **完全重构文件上传接口**
+  - 重新设计 `/api/file/upload` 接口，参考 `/api/convert/url` 的设计模式
+  - 移除 `file_prefix` 参数，新增 `storagePath` 参数支持自定义存储路径
+  - 使用 `StorageType` 枚举类型替代字符串参数，提高类型安全性
+  - 统一三种存储类型的处理逻辑和错误处理
+
+#### 响应格式简化
+- 📋 **简化API响应**
+  - **本地存储**: 只返回 `{"url": "/api/file/stream/..."}`
+  - **OSS/MinIO**: 返回 `{"url": "预签名URL", "expires_at": 时间戳}`
+  - 移除冗余的文件信息字段，只保留必要的访问信息
+  - 统一12小时有效期的预签名URL生成
+
+#### 存储路径管理
+- 🗂️ **灵活的路径管理**
+  - 支持 `storagePath` 参数指定自定义存储路径
+  - 自动处理路径格式，支持多层目录结构
+  - 未指定路径时默认存储在根目录，保持向下兼容
+  - 统一本地、OSS、MinIO的路径处理逻辑
+
+#### 技术改进
+- 🔧 **代码质量提升**
+  - 使用 `random_file_name()` 生成唯一文件名
+  - 完善的异常处理和错误日志记录
+  - 移除未使用的导入和变量，通过代码检查
+  - 统一导入排序和代码格式化
+
+#### API 使用示例
+
+**本地存储 (指定路径):**
+```bash
+curl -X POST "http://localhost:8000/api/file/upload" \
+  -F "storageType=local" \
+  -F "storagePath=uploads/documents" \
+  -F "file=@your-file.pdf"
+```
+
+**OSS存储:**
+```bash
+curl -X POST "http://localhost:8000/api/file/upload" \
+  -F "storageType=oss" \
+  -F "storagePath=user-files" \
+  -F "file=@your-image.jpg"
+```
+
+**MinIO存储 (根目录):**
+```bash
+curl -X POST "http://localhost:8000/api/file/upload" \
+  -F "storageType=minio" \
+  -F "file=@your-data.json"
+```
+
+#### 响应示例
+
+**本地存储响应:**
+```json
+{
+  "code": 200,
+  "message": "success",
+  "data": {
+    "url": "/api/file/stream/uploads/documents/filename-timestamp.pdf"
+  }
+}
+```
+
+**OSS/MinIO响应:**
+```json
+{
+  "code": 200,
+  "message": "success",
+  "data": {
+    "url": "https://presigned-url-with-12h-expiry...",
+    "expires_at": 1757061928
+  }
+}
+```
+
+---
+
 ### v0.0.6 - 2025-09-04
 
 #### 新增功能
