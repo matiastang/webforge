@@ -12,7 +12,8 @@
             "args": [
                 "main:server",
                 "--port=9080",
-                "--reload"
+                "--reload",
+                "--env-file=.env.local"
             ],
             "jinja": true
         }

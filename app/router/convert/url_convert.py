@@ -101,6 +101,7 @@ class ConvertBody(BaseModel):
     viewport: str = "landscape"
     name: str | None = None  # 文件名，默认为None
     storageType: StorageType = StorageType.LOCAL  # 存储类型，默认为本地存储
+    storagePath: str | None = None  # 存储路径，默认为None（存储在bucket根目录）
 
 
 @router.post("/url")
@@ -119,7 +120,8 @@ async def convert_file(body: ConvertBody) -> HttpResponse:
     viewport = body.viewport
     name = body.name
     storage_type = body.storageType
-    logger.info(f"url_convert: {url}, {file_type}, {viewport}, {name}, {storage_type}")
+    storage_path = body.storagePath
+    logger.info(f"url_convert: {url}, {file_type}, {viewport}, {name}, {storage_type}, {storage_path}")
 
     if file_type == FileType.PDF:
         file_bytes = await convert_html_to_pdf(url, viewport=viewport)
@@ -128,10 +130,14 @@ async def convert_file(body: ConvertBody) -> HttpResponse:
 
         # 根据存储类型选择保存方式
         if storage_type == StorageType.MINIO:
-            result = await save_minio_file(file_bytes, f"pdf/{file_name}", content_type="application/pdf")
+            # 构建存储路径：自定义路径或默认路径
+            object_name = f"{storage_path.rstrip('/')}/{file_name}" if storage_path else file_name
+            result = await save_minio_file(file_bytes, object_name, content_type="application/pdf")
             return ResponseSuccess(result)
         elif storage_type == StorageType.OSS:
-            result = await save_oss_file(file_bytes, f"pdf/{file_name}", content_type="application/pdf")
+            # 构建存储路径：自定义路径或默认路径
+            object_name = f"{storage_path.rstrip('/')}/{file_name}" if storage_path else file_name
+            result = await save_oss_file(file_bytes, object_name, content_type="application/pdf")
             return ResponseSuccess(result)
         else:
             status = await save_local_file(file_bytes, file_name, ext)
@@ -148,12 +154,16 @@ async def convert_file(body: ConvertBody) -> HttpResponse:
         # 根据存储类型选择保存方式
         if storage_type == StorageType.MINIO:
             content_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-            result = await save_minio_file(file_bytes, f"docx/{file_name}", content_type=content_type)
+            # 构建存储路径：自定义路径或默认路径
+            object_name = f"{storage_path.rstrip('/')}/{file_name}" if storage_path else file_name
+            result = await save_minio_file(file_bytes, object_name, content_type=content_type)
             shutil.rmtree(media_dir)
             return ResponseSuccess(result)
         elif storage_type == StorageType.OSS:
             content_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-            result = await save_oss_file(file_bytes, f"docx/{file_name}", content_type=content_type)
+            # 构建存储路径：自定义路径或默认路径
+            object_name = f"{storage_path.rstrip('/')}/{file_name}" if storage_path else file_name
+            result = await save_oss_file(file_bytes, object_name, content_type=content_type)
             shutil.rmtree(media_dir)
             return ResponseSuccess(result)
         else:
