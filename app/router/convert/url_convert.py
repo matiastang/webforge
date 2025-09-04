@@ -171,12 +171,20 @@ async def convert_file(body: ConvertBody) -> HttpResponse:
                 "expires_at": expires_timestamp
             })
         else:
-            status = await save_local_file(file_bytes, file_name, ext)
+            # 构建本地存储路径：自定义路径或默认根目录
+            if storage_path:
+                # 有自定义路径时，构建完整的文件路径
+                local_file_path = f"{storage_path.rstrip('/')}/{file_name}"
+            else:
+                # 没有自定义路径时，直接使用文件名
+                local_file_path = file_name
+
+            status = await save_local_file(file_bytes, local_file_path, ext)
             if not status:
                 return ResponseFail("本地保存文件失败", code=500)
 
             # 返回本地文件的API访问地址
-            file_stream_url = f"/api/file/stream/{file_name}"
+            file_stream_url = f"/api/file/stream/{local_file_path}"
             return ResponseSuccess({
                 "url": file_stream_url
             })
@@ -237,14 +245,22 @@ async def convert_file(body: ConvertBody) -> HttpResponse:
                 "expires_at": expires_timestamp
             })
         else:
-            status = await save_local_file(file_bytes, file_name, ext)
+            # 构建本地存储路径：自定义路径或默认根目录
+            if storage_path:
+                # 有自定义路径时，构建完整的文件路径
+                local_file_path = f"{storage_path.rstrip('/')}/{file_name}"
+            else:
+                # 没有自定义路径时，直接使用文件名
+                local_file_path = file_name
+
+            status = await save_local_file(file_bytes, local_file_path, ext)
             shutil.rmtree(media_dir)
 
             if not status:
                 return ResponseFail("本地保存文件失败", code=500)
 
             # 返回本地文件的API访问地址
-            file_stream_url = f"/api/file/stream/{file_name}"
+            file_stream_url = f"/api/file/stream/{local_file_path}"
             return ResponseSuccess({
                 "url": file_stream_url
             })

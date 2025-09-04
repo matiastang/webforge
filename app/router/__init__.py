@@ -7,8 +7,10 @@ FilePath: /webforge/app/router/__init__.py
 Description: router
 '''
 from .convert import url_convert as convert_api
+from .file import api as file_api
 
 # 定义路由列表
 RegisterRouterList = [
     convert_api,
+    file_api,
 ]

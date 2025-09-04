@@ -2,15 +2,16 @@
 Author: matiastang
 Date: 2024-10-18 15:23:21
 LastEditors: matiastang
-LastEditTime: 2025-08-21 14:13:20
+LastEditTime: 2025-09-04 16:49:48
 FilePath: /webforge/app/router/file/api.py
 Description: 文件
 '''
 import os
 import time
-from typing import Optional
+import urllib.parse
+from typing import Optional, Union
 
-from fastapi import APIRouter, Body, File, HTTPException, Request, UploadFile
+from fastapi import APIRouter, Body, File, Request, UploadFile
 from fastapi.responses import FileResponse
 from loguru import logger
 from pydantic import BaseModel, Field
@@ -23,7 +24,7 @@ from app.utils.uuid_util import get_uuid
 APP_ENV = appSettings.app_env
 
 
-UPLOAD_FILE_DIR = appSettings.save_file_dir
+SAVE_FILE_DIR = appSettings.save_file_dir
 
 OSS_ENDPOINT = appSettings.oss_endpoint
 OSS_REGION = appSettings.oss_region
@@ -82,61 +83,104 @@ async def memoir_upload_file(
 
 
 class DeleteFileBody(BaseModel):
-
-    id: int = Field(description='文件ID')
+    """
+    删除文件请求体模型
+    支持通过文件路径删除本地保存的文件（可包含子目录）
+    """
+    file_path: str = Field(description='要删除的文件路径（可包含子目录）')
 
 
 @router.post('/delete')
 async def delete_file(body: DeleteFileBody, *, request: Request) -> HttpResponse:
     """
-    删除文件
+    删除本地保存的文件，支持子目录路径
 
     Args:
-        body (DeleteFileBody): 请求体
+        body (DeleteFileBody): 请求体，包含要删除的文件路径
         request (Request): 请求
 
     Returns:
         HttpResponse: 响应
     """
     request_id: str = request.state.request_id
+    file_path_param = body.file_path
 
-    # user_info: UserInfo | None = request.state.user_info
-    # if not isinstance(user_info, UserInfo):
-    #     return ResponseFail('用户登录信息异常', code=401)
-    # user_id = user_info.id
+    try:
+        # URL解码文件路径（虽然删除接口通常不需要，但为了一致性）
+        decoded_file_path = urllib.parse.unquote(file_path_param)
+        logger.info(f"{request_id}：删除文件路径: {file_path_param} -> 解码后: {decoded_file_path}")
 
-    # file_id = body.id
+        # 构建文件完整路径
+        full_file_path = os.path.join(SAVE_FILE_DIR, decoded_file_path)
 
-    # sql = "UPDATE memoir_audio SET disabled=%s WHERE id=%s AND user_id=%s;"
-    # res = execute(sql, (1, user_id, file_id))
-    # if res is None:
-    #     logger.error(f"{request_id}：用户{user_id}删除文件ID={file_id}失败")
-    #     return ResponseFail("文件删除失败", code=500)
-    return ResponseSuccess(True)
+        # 检查文件是否存在
+        if not os.path.exists(full_file_path):
+            logger.warning(f"{request_id}：要删除的文件不存在: {decoded_file_path}")
+            return ResponseFail(f"文件不存在: {decoded_file_path}", code=404)
+
+        # 安全检查：确保文件路径在指定目录内，防止路径遍历攻击
+        real_file_path = os.path.realpath(full_file_path)
+        real_save_dir = os.path.realpath(SAVE_FILE_DIR)
+
+        if not real_file_path.startswith(real_save_dir):
+            logger.error(f"{request_id}：非法文件路径访问尝试: {decoded_file_path}")
+            return ResponseFail("非法的文件路径", code=400)
+
+        # 删除文件
+        os.remove(full_file_path)
+        logger.info(f"{request_id}：成功删除文件: {decoded_file_path}")
+
+        return ResponseSuccess({
+            "message": "文件删除成功",
+            "file_path": decoded_file_path
+        })
+
+    except PermissionError:
+        logger.error(f"{request_id}：删除文件权限不足: {decoded_file_path}")
+        return ResponseFail("删除文件权限不足", code=403)
+    except OSError as e:
+        logger.error(f"{request_id}：删除文件系统错误: {decoded_file_path}, 错误: {str(e)}")
+        return ResponseFail(f"文件系统错误: {str(e)}", code=500)
+    except Exception as e:
+        logger.error(f"{request_id}：删除文件未知错误: {decoded_file_path}, 错误: {str(e)}")
+        return ResponseFail(f"删除文件失败: {str(e)}", code=500)
 
 
-@router.get("/stream/{file_name}")
-def get_file_stream(file_name: str, request: Request) -> FileResponse:
+@router.get("/stream/{file_path:path}")
+def get_file_stream(file_path: str, request: Request) -> Union[FileResponse, HttpResponse]:
     """
-    获取文件流
+    获取文件流，支持子目录路径
 
     Args:
-        file_name (str): 文件名称
+        file_path (str): 文件路径（可包含子目录）
         request (Request): 请求信息
 
-    Raises:
-        HTTPException: 请求失败
-
     Returns:
-        FileResponse: 文件响应
+        Union[FileResponse, HttpResponse]: 成功时返回文件响应，失败时返回错误响应
     """
 
     request_id: str = request.state.request_id
 
-    file_path = os.path.join(UPLOAD_FILE_DIR, file_name)
+    # URL解码文件路径
+    decoded_file_path = urllib.parse.unquote(file_path)
+    logger.info(f"{request_id}：请求文件路径: {file_path} -> 解码后: {decoded_file_path}")
 
-    if not os.path.exists(file_path):
-        logger.error(f"{request_id}：文件{file_name}不存在")
-        raise HTTPException(status_code=404, detail="File not found")
+    # 构建完整文件路径
+    full_file_path = os.path.join(SAVE_FILE_DIR, decoded_file_path)
 
-    return FileResponse(path=file_path, filename=file_name, media_type='application/octet-stream')
+    # 安全检查：确保文件路径在指定目录内，防止路径遍历攻击
+    real_file_path = os.path.realpath(full_file_path)
+    real_save_dir = os.path.realpath(SAVE_FILE_DIR)
+
+    if not real_file_path.startswith(real_save_dir):
+        logger.error(f"{request_id}：非法文件路径访问尝试: {decoded_file_path}")
+        return ResponseFail("非法的文件路径", code=400)
+
+    # 检查文件是否存在
+    if not os.path.exists(full_file_path):
+        logger.error(f"{request_id}：文件{decoded_file_path}不存在")
+        return ResponseFail("文件不存在", code=404)
+
+    # 提取文件名用于下载
+    file_name = os.path.basename(decoded_file_path)
+    return FileResponse(path=full_file_path, filename=file_name, media_type='application/octet-stream')

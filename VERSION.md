@@ -10,6 +10,73 @@
 
 ## 更新列表
 
+### v0.0.6 - 2025-09-04
+
+#### 新增功能
+- 🗂️ **本地存储路径支持**
+  - 本地存储现在支持 `storagePath` 参数，可创建子目录结构
+  - 支持多层目录如 `reports/2024/q3`，自动创建父目录
+  - 与 OSS/MinIO 保持一致的路径处理逻辑
+  - 无路径指定时文件保存在根目录，保持向下兼容
+
+#### 路由修复
+- 🔧 **文件API路由注册**
+  - 修复了 `/api/file/*` 路由"接口不存在"的问题
+  - 在路由注册中添加了 `file_api` 导入和注册
+  - 现在所有文件相关API都可以正常访问
+
+#### URL处理优化
+- 🌐 **中文文件名支持**
+  - 文件流API现在支持包含中文字符的文件路径
+  - 添加了 `urllib.parse.unquote()` 处理URL编码
+  - 修复了路径中特殊字符导致的访问问题
+  - 详细的路径解码日志记录
+
+#### API一致性改进
+- 📋 **统一响应格式**
+  - 文件流API错误情况现在使用 `ResponseFail` 替代 `HTTPException`
+  - 保持所有API错误响应格式的一致性
+  - 使用 `Union[FileResponse, HttpResponse]` 返回类型
+  - 提升前端错误处理的统一性
+
+#### 依赖管理
+- 📦 **添加必需依赖**
+  - 添加 `python-multipart==0.0.9` 支持文件上传功能
+  - 更新 `requirements.txt` 确保所有文件处理功能正常工作
+
+#### 接口功能完善
+- 🔄 **删除和访问接口增强**
+  - 文件删除API支持子目录路径：`POST /api/file/delete`
+  - 文件流API支持子目录访问：`GET /api/file/stream/{file_path:path}`
+  - 统一的安全检查防止路径遍历攻击
+  - 完整的错误处理和日志记录
+
+#### API 使用示例
+
+**本地存储带路径:**
+```json
+{
+  "url": "https://example.com",
+  "fileType": "pdf",
+  "storageType": "local",
+  "storagePath": "reports/2024/q3"
+}
+```
+
+**访问子目录文件:**
+```
+GET /api/file/stream/reports/2024/q3/report-2025-09-04.pdf
+```
+
+**删除子目录文件:**
+```json
+{
+  "file_path": "reports/2024/q3/report-2025-09-04.pdf"
+}
+```
+
+---
+
 ### v0.0.5 - 2025-09-04
 
 #### API接口优化
