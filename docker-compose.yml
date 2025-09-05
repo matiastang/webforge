@@ -62,6 +62,9 @@ services:
       start_period: 40s
     profiles:
       - local
+    networks:
+      - default
+      - minio-network
 
   # Production configuration with environment file
   webforge-prod:
@@ -93,3 +96,8 @@ volumes:
   webforge_logs:
   webforge_logs_local:
   webforge_logs_prod:
+
+networks:
+  minio-network:
+    external: true
+    name: minioimagor_minio-imagor-network

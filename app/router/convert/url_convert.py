@@ -21,6 +21,7 @@ from docx.shared import Inches, RGBColor
 from fastapi import APIRouter
 from loguru import logger
 from playwright.async_api import Error as PlaywrightError
+from playwright.async_api import TimeoutError as PlaywrightTimeoutError
 from playwright.async_api import async_playwright
 from pydantic import BaseModel, Field
 
@@ -878,10 +879,10 @@ async def convert_html_to_pdf(url: str, *, viewport: str = "landscape", timeout:
                 )
                 logger.info("已保存错误页面截图: pdf_error_screenshot.png")
                 screenshot_success = True
-            except PlaywrightError.TimeoutError as to_ex:
+            except PlaywrightTimeoutError as to_ex:
                 logger.error(f"截图超时: {str(to_ex)}")
                 screenshot_error = str(to_ex)
-            except PlaywrightError.Error as pw_ex:
+            except PlaywrightError as pw_ex:
                 logger.error(f"Playwright 截图错误: {str(pw_ex)}")
                 screenshot_error = str(pw_ex)
             except OSError as os_ex:

@@ -80,3 +80,25 @@ Configured with:
 - autopep8: Code formatting (max-line-length=120)
 - flake8: Linting (excludes agent/*.py)
 - auto-requirements: Automatic requirements.txt generation
+
+## Language Preference
+
+**重要提醒**: 所有回答应使用中文，除非用户明确要求使用其他语言。这适用于：
+- 代码注释和说明
+- 提交消息（commit messages）
+- 文档更新
+- 一般交流和问题解答
+- 技术术语可在适当时保持英文（如变量名、API端点等）
+
+## Docker相关
+
+### 容器化部署
+- 本地开发: `docker compose --profile local up webforge-local`
+- 生产部署: `docker compose --profile prod up webforge-prod`
+- 构建镜像: `docker compose build`
+
+### 版本管理
+- 当前版本: v0.0.12
+- Dockerfile中包含Playwright浏览器安装优化
+- 多阶段构建减少镜像体积
+- 运行时阶段确保浏览器正确安装

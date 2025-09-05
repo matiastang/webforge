@@ -67,7 +67,15 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 COPY . .
 
 # Install Playwright browsers in runtime stage
-RUN playwright install chromium && rm -rf ~/.cache
+# RUN playwright install chromium && rm -rf ~/.cache
+# 设置浏览器缓存位置 - 在安装之前设置！
+ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
+
+# 安装 Playwright 浏览器
+RUN playwright install chromium
+
+# 验证安装（可选）
+# RUN playwright cache path
 
 # Create save_files directory
 RUN mkdir -p save_files
