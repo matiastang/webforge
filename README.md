@@ -308,6 +308,8 @@ python tests/test_oss_connection.py
 
 ## 版本历史
 
+- **v0.0.12** - 修复Docker容器化Playwright浏览器安装问题
+- **v0.0.11** - Docker镜像大小优化和多阶段构建
 - **v0.0.3** - 完善OSS对象存储支持并增强安全性
 - **v0.0.2** - 添加MinIO对象存储支持
 - **v0.0.1** - 基础网页转换功能

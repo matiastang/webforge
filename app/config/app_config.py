@@ -15,7 +15,7 @@ class AppConfigSettings(BaseSettings):
     """
 
     # -------- 应用配置 --------
-    app_version: str = "v0.0.7"
+    app_version: str = "v0.0.12"
     app_env: str = "dev"
     app_name: str = "WEBFORGE"
     app_host: str = "127.0.0.1"

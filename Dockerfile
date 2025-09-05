@@ -23,7 +23,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 FROM python:3.11-slim
 
 # Image metadata
-LABEL version="v0.0.11"
+LABEL version="v0.0.12"
 LABEL description="WebForge - Web to Document Conversion Service"
 LABEL maintainer="matiastang"
 
@@ -57,17 +57,17 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libgdk-pixbuf-2.0-0 \
     libgbm1 \
     fonts-unifont \
-    fonts-ubuntu-font-family-console \
-    && playwright install chromium \
     && apt-get autoremove -y \
     && apt-get autoclean \
     && rm -rf /var/lib/apt/lists/* \
     && rm -rf /tmp/* \
-    && rm -rf /var/tmp/* \
-    && rm -rf ~/.cache
+    && rm -rf /var/tmp/*
 
 # Copy application code
 COPY . .
+
+# Install Playwright browsers in runtime stage
+RUN playwright install chromium && rm -rf ~/.cache
 
 # Create save_files directory
 RUN mkdir -p save_files

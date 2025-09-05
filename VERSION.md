@@ -10,6 +10,23 @@
 
 ## 更新列表
 
+### v0.0.12 - 2025-09-05
+
+#### Docker容器化修复
+- 🐛 **修复Playwright浏览器安装问题**
+  - 解决Docker镜像构建时Playwright浏览器未正确安装的问题
+  - 修正Dockerfile中playwright install命令的执行时机
+  - 确保浏览器在运行时阶段正确可用
+
+- 🔧 **优化Docker构建流程**
+  - 分离构建阶段和运行阶段的Playwright安装步骤
+  - 解决容器启动时"Executable doesn't exist"错误
+  - 完善/api/convert/url接口的正常运行
+
+- 📝 **版本信息更新**
+  - 统一更新所有配置文件中的版本号
+  - 保持版本信息一致性
+
 ### v0.0.11 - 2025-09-05
 
 #### Docker镜像大小优化
