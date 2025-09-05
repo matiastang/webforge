@@ -1,13 +1,41 @@
-# Use Python 3.11 slim image as base
-FROM python:3.11-slim
+# Build stage
+FROM python:3.11-slim as builder
 
 # Set working directory
 WORKDIR /app
 
-# Install system dependencies required for Playwright and document processing
-RUN apt-get update && apt-get install -y \
+# Install build dependencies
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
     wget \
-    gnupg \
+    ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+# Copy requirements file
+COPY requirements.txt .
+
+# Install Python dependencies to /opt/venv
+RUN python -m venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Runtime stage
+FROM python:3.11-slim
+
+# Image metadata
+LABEL version="v0.0.11"
+LABEL description="WebForge - Web to Document Conversion Service"
+LABEL maintainer="matiastang"
+
+# Set working directory
+WORKDIR /app
+
+# Copy virtual environment from builder stage
+COPY --from=builder /opt/venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
+
+# Install only runtime system dependencies
+RUN apt-get update && apt-get install -y --no-install-recommends \
     ca-certificates \
     fonts-liberation \
     libasound2 \
@@ -15,7 +43,6 @@ RUN apt-get update && apt-get install -y \
     libdrm2 \
     libxkbcommon0 \
     libxss1 \
-    libu2f-udev \
     libvulkan1 \
     xdg-utils \
     curl \
@@ -23,23 +50,19 @@ RUN apt-get update && apt-get install -y \
     libnss3 \
     libxdamage1 \
     libxrandr2 \
-    libasound2 \
     libpangocairo-1.0-0 \
     libatk1.0-0 \
     libcairo-gobject2 \
     libgtk-3-0 \
     libgdk-pixbuf2.0-0 \
-    && rm -rf /var/lib/apt/lists/*
-
-# Copy requirements file
-COPY requirements.txt .
-
-# Install Python dependencies
-RUN pip3 install --no-cache-dir -r requirements.txt
-
-# Install Playwright browsers and system dependencies
-RUN playwright install chromium
-RUN playwright install-deps chromium
+    && playwright install chromium \
+    && playwright install-deps chromium \
+    && apt-get autoremove -y \
+    && apt-get autoclean \
+    && rm -rf /var/lib/apt/lists/* \
+    && rm -rf /tmp/* \
+    && rm -rf /var/tmp/* \
+    && rm -rf ~/.cache
 
 # Copy application code
 COPY . .

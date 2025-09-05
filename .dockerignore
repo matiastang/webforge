@@ -64,3 +64,36 @@ save_files/
 
 # Environment files (will be provided via docker-compose or environment variables)
 .env*
+
+# Additional cache and temporary files
+*.tmp
+*.temp
+.cache/
+.mypy_cache/
+.pytest_cache/
+pip-log.txt
+pip-delete-this-directory.txt
+
+# Editor backup files
+*.orig
+*.rej
+*.bak
+
+# Large development files
+*.tar
+*.tar.gz
+*.zip
+*.rar
+
+# Version control
+.hg
+.svn
+
+# CI/CD
+.github/
+.gitlab-ci.yml
+.travis.yml
+
+# Development scripts
+dev-*.sh
+setup-*.sh
