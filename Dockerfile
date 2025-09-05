@@ -18,6 +18,17 @@ RUN apt-get update && apt-get install -y \
     libu2f-udev \
     libvulkan1 \
     xdg-utils \
+    curl \
+    libnspr4 \
+    libnss3 \
+    libxdamage1 \
+    libxrandr2 \
+    libasound2 \
+    libpangocairo-1.0-0 \
+    libatk1.0-0 \
+    libcairo-gobject2 \
+    libgtk-3-0 \
+    libgdk-pixbuf2.0-0 \
     && rm -rf /var/lib/apt/lists/*
 
 # Copy requirements file
@@ -26,8 +37,9 @@ COPY requirements.txt .
 # Install Python dependencies
 RUN pip3 install --no-cache-dir -r requirements.txt
 
-# Install Playwright browsers
+# Install Playwright browsers and system dependencies
 RUN playwright install chromium
+RUN playwright install-deps chromium
 
 # Copy application code
 COPY . .

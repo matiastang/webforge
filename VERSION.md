@@ -10,6 +10,24 @@
 
 ## 更新列表
 
+### v0.0.10 - 2025-09-05
+
+#### Playwright依赖修复
+- 🎭 **完善Playwright浏览器依赖**
+  - 添加缺失的系统依赖包：`libnspr4`, `libnss3`, `libxdamage1`, `libxrandr2`
+  - 新增GUI相关依赖：`libpangocairo-1.0-0`, `libatk1.0-0`, `libcairo-gobject2`, `libgtk-3-0`, `libgdk-pixbuf2.0-0`
+  - 使用 `playwright install-deps chromium` 自动安装Chromium运行所需的所有依赖
+  - 修复容器中调用 `/api/convert/url` 接口时的"Host system is missing dependencies"错误
+
+#### Docker镜像优化
+- 🐳 **系统依赖完善**
+  - 确保Playwright在容器环境中可正常启动浏览器
+  - 优化依赖安装顺序，先安装基础依赖再安装Playwright特定依赖
+  - 保持镜像大小优化，清理不必要的apt缓存文件
+  - 提升Web页面转换功能的稳定性和可靠性
+
+---
+
 ### v0.0.9 - 2025-09-05
 
 #### Docker时区和网络配置优化
