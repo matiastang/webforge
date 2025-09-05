@@ -39,23 +39,31 @@
   - `.dockerignore` 文件排除敏感信息和不必要文件
   - 环境变量分离，避免在compose文件中暴露密钥
   - 容器健康检查和自动重启配置
-  - 日志和文件持久化卷挂载
+  - 使用 Docker volumes 替代 bind mounts，避免 macOS 文件共享权限问题
+  - 独立的持久化存储卷，确保数据安全和容器间隔离
+
+#### 端口配置优化
+- 🔧 **统一端口配置**
+  - 统一所有环境使用8000端口，简化部署和管理
+  - 修正 docker-compose.yml 中的端口映射与配置文件保持一致
+  - 避免重新构建镜像，提高部署效率
+  - 解决 macOS Docker 文件共享权限问题，使用 Docker volumes
 
 #### Docker 使用示例
 
 **基础开发环境:**
 ```bash
-docker-compose up webforge
+docker compose up webforge
 ```
 
 **本地测试环境:**
 ```bash
-docker-compose --profile local up webforge-local
+docker compose --profile local up webforge-local
 ```
 
 **生产环境:**
 ```bash
-docker-compose --profile prod up webforge-prod
+docker compose --profile prod up webforge-prod
 ```
 
 **构建和运行:**
@@ -64,11 +72,14 @@ docker-compose --profile prod up webforge-prod
 docker build -t webforge .
 
 # 后台运行
-docker-compose up -d webforge
+docker compose up -d webforge
 
 # 查看日志
-docker-compose logs -f webforge
+docker compose logs -f webforge
 ```
+
+**访问地址:**
+- 所有环境统一访问: http://localhost:8000
 
 ---
 

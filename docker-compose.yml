@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   webforge:
     build: .
@@ -30,8 +28,8 @@ services:
       - MINIO_BUCKET_NAME=default
       - MINIO_SECURE=false
     volumes:
-      - ./save_files:/app/save_files
-      - ./logs:/app/logs
+      - webforge_files:/app/save_files
+      - webforge_logs:/app/logs
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
@@ -49,8 +47,8 @@ services:
     env_file:
       - .env.local
     volumes:
-      - ./save_files:/app/save_files
-      - ./logs:/app/logs
+      - webforge_files_local:/app/save_files
+      - webforge_logs_local:/app/logs
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
@@ -70,8 +68,8 @@ services:
     env_file:
       - .env.prod
     volumes:
-      - ./save_files:/app/save_files
-      - ./logs:/app/logs
+      - webforge_files_prod:/app/save_files
+      - webforge_logs_prod:/app/logs
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
@@ -81,3 +79,11 @@ services:
       start_period: 40s
     profiles:
       - prod
+
+volumes:
+  webforge_files:
+  webforge_files_local:
+  webforge_files_prod:
+  webforge_logs:
+  webforge_logs_local:
+  webforge_logs_prod:
