@@ -55,8 +55,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libcairo-gobject2 \
     libgtk-3-0 \
     libgdk-pixbuf-2.0-0 \
+    libgbm1 \
+    fonts-unifont \
+    fonts-ubuntu-font-family-console \
     && playwright install chromium \
-    && playwright install-deps chromium \
     && apt-get autoremove -y \
     && apt-get autoclean \
     && rm -rf /var/lib/apt/lists/* \
