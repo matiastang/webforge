@@ -30,6 +30,8 @@ services:
     volumes:
       - webforge_files:/app/save_files
       - webforge_logs:/app/logs
+      - /etc/localtime:/etc/localtime:ro
+      - /etc/timezone:/etc/timezone:ro
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
@@ -49,6 +51,8 @@ services:
     volumes:
       - webforge_files_local:/app/save_files
       - webforge_logs_local:/app/logs
+      - /etc/localtime:/etc/localtime:ro
+      - /etc/timezone:/etc/timezone:ro
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
@@ -70,6 +74,8 @@ services:
     volumes:
       - webforge_files_prod:/app/save_files
       - webforge_logs_prod:/app/logs
+      - /etc/localtime:/etc/localtime:ro
+      - /etc/timezone:/etc/timezone:ro
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
