@@ -10,6 +10,68 @@
 
 ## 更新列表
 
+### v0.0.8 - 2025-09-05
+
+#### Docker容器化支持
+- 🐳 **完整的Docker配置**
+  - 新增 `Dockerfile` 基于 Python 3.11-slim 构建
+  - 包含 Playwright 浏览器和系统依赖安装
+  - 设置健康检查和生产环境优化配置
+  - 支持容器内文件存储和日志管理
+
+#### Docker Compose 多环境支持
+- 🎯 **三种运行模式**
+  - **webforge**: 基础开发环境，包含完整环境变量配置
+  - **webforge-local**: 本地测试环境，使用 `.env.local` 配置文件
+  - **webforge-prod**: 生产环境，使用 `.env.prod` 配置文件
+  - 支持环境变量覆盖和敏感信息管理
+
+#### 完整的环境变量配置
+- ⚙️ **统一配置管理**
+  - 服务配置: `APP_ENV`, `APP_NAME`, `APP_VERSION`, `APP_DEBUG`, `APP_RELOAD`
+  - 文件存储: `SAVE_FILE_DIR` 容器路径配置
+  - OSS配置: 完整的阿里云OSS连接参数
+  - MinIO配置: 完整的MinIO对象存储参数
+  - 生产环境安全优化 (`APP_DEBUG=false`, `APP_RELOAD=false`)
+
+#### 容器化安全和性能优化
+- 🔒 **安全配置**
+  - `.dockerignore` 文件排除敏感信息和不必要文件
+  - 环境变量分离，避免在compose文件中暴露密钥
+  - 容器健康检查和自动重启配置
+  - 日志和文件持久化卷挂载
+
+#### Docker 使用示例
+
+**基础开发环境:**
+```bash
+docker-compose up webforge
+```
+
+**本地测试环境:**
+```bash
+docker-compose --profile local up webforge-local
+```
+
+**生产环境:**
+```bash
+docker-compose --profile prod up webforge-prod
+```
+
+**构建和运行:**
+```bash
+# 构建镜像
+docker build -t webforge .
+
+# 后台运行
+docker-compose up -d webforge
+
+# 查看日志
+docker-compose logs -f webforge
+```
+
+---
+
 ### v0.0.7 - 2025-09-04
 
 #### 文件上传功能重构

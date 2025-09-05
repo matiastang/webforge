@@ -1,0 +1,83 @@
+version: '3.8'
+
+services:
+  webforge:
+    build: .
+    container_name: webforge-app
+    ports:
+      - "8000:8000"
+    environment:
+      # 服务配置
+      - APP_ENV=docker
+      - APP_NAME=WebForge
+      - APP_HOST=0.0.0.0
+      - APP_PORT=8000
+      - APP_VERSION=v0.0.7
+      - APP_DEBUG=false
+      - APP_RELOAD=false
+      # 文件存储
+      - SAVE_FILE_DIR=/app/save_files
+      # OSS配置 (需要根据实际情况修改)
+      - OSS_ACCESS_KEY_ID=your_access_key_id
+      - OSS_ACCESS_KEY_SECRET=your_access_key_secret
+      - OSS_ENDPOINT=https://oss-region.aliyuncs.com
+      - OSS_BUCKET_NAME=your_bucket_name
+      - OSS_REGION=your_region
+      # MinIO配置 (需要根据实际情况修改)
+      - MINIO_ENDPOINT=127.0.0.1:9000
+      - MINIO_ACCESS_KEY=minioadmin
+      - MINIO_SECRET_KEY=minioadmin
+      - MINIO_BUCKET_NAME=default
+      - MINIO_SECURE=false
+    volumes:
+      - ./save_files:/app/save_files
+      - ./logs:/app/logs
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # Local development with .env.local
+  webforge-local:
+    build: .
+    container_name: webforge-app-local
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env.local
+    volumes:
+      - ./save_files:/app/save_files
+      - ./logs:/app/logs
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    profiles:
+      - local
+
+  # Production configuration with environment file
+  webforge-prod:
+    build: .
+    container_name: webforge-app-prod
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env.prod
+    volumes:
+      - ./save_files:/app/save_files
+      - ./logs:/app/logs
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    profiles:
+      - prod
